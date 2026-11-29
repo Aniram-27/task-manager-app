@@ -1,20 +1,48 @@
 // src/components/NewEntryForm.tsx
-import { useState, type FormEvent } from 'react'
+import { useState,useRef,useEffect type FormEvent } from 'react'
 
 export default function NewEntryForm() {
   const [title, setTitle] = useState<string>('')
   const [content, setContent] = useState<string>('')
   const [mood, setMood] = useState<string>('Happy')
-
+  //This flag tracks whether the user has clicked Save Entry at least once.
+  const [submitted, setSubmitted] = useState(false)
   const isFormEmpty = title.trim() === '' && content.trim() === ''
-
+  const [successMessage, setSuccessMessage] = useState<string>('')
+  const timeoutRef = useRef<number | null>(null)
+  //store error in every render
+  const titleError = title.trim() === '' ? 'Title is required.' : ''
+const contentError = content.trim() === '' ? 'Content is required.' : ''
+const isValid = titleError === '' && contentError === ''
+// Limpia el temporizador si el componente se desmonta antes de los 2 segundos
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current !== null) {
+        window.clearTimeout(timeoutRef.current)
+      }
+    }
+  }, [])
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    console.log({ title, content, mood })
-    setTitle('')
-    setContent('')
-    setMood('Happy')
-  }
+  event.preventDefault()
+  setSubmitted(true)
+
+  if (!isValid) return          // ← guard clause: stop if invalid
+
+  console.log('Submitted:', { title: title.trim(), content: content.trim() })
+  setTitle('')
+  setContent('')
+  setMood('Happy')
+  setSubmitted(false)           // ← reset so errors hide for the next entry
+
+  // Muestra el mensaje de éxito durante 2000 ms (2 segundos)
+    setSuccessMessage('Entry saved!')
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current)
+    }
+    timeoutRef.current = window.setTimeout(() => {
+      setSuccessMessage('')
+    }, 2000)
+}
 
   return (
     <section>
@@ -26,7 +54,15 @@ export default function NewEntryForm() {
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            // Marca el campo como inválido para lectores de pantalla tras fallar el envío
+            aria-invalid={submitted && titleError !== '' ? true : undefined}
+            // Vincula el input con el texto de su mensaje de error por ID
+            aria-describedby={submitted && titleError ? 'title-error' : undefined}
           />
+          {/* Muestra el error debajo del input solo si ya se envió y hay error */}
+          {submitted && titleError && (
+      <strong id="title-error" role="alert">{titleError}</strong>
+          )}
         </div>
 
         <div>
@@ -48,12 +84,20 @@ export default function NewEntryForm() {
             id="entry-content"
             value={content}
             onChange={(e) => setContent(e.target.value)}
+            aria-invalid={submitted && titleError !== '' ? true : undefined}
+            aria-describedby={submitted && titleError ? 'title-error' : undefined}
           />
+          //Contador de caracteres en vivo debajo del textarea 
+          <small>{content.length} / 500 characters</small>
+          {submitted && titleError && (
+      <strong id="title-error" role="alert">{titleError}</strong>
+        )}
         </div>
-
-        <button type="submit" disabled={isFormEmpty}>
-          Save Entry
+        {/* Deshabilita el botón solo después de intentar enviar con datos inválidos */}
+        <button type="submit" disabled={submitted && !isValid}>
+        Save Entry
         </button>
+        {successMessage && <p role="status">{successMessage}</p>}
       </form>
 
       <div>
