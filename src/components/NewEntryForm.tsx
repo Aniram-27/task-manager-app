@@ -1,20 +1,25 @@
 // src/components/NewEntryForm.tsx
-import { useState,useRef,useEffect type FormEvent } from 'react'
+import { useState, useRef, useEffect, type FormEvent } from 'react'
 
-export default function NewEntryForm() {
+interface NewEntryFormProps {
+  onAddEntry: (title: string, content: string) => void
+}
+
+export default function NewEntryForm({ onAddEntry }: NewEntryFormProps) {
   const [title, setTitle] = useState<string>('')
   const [content, setContent] = useState<string>('')
   const [mood, setMood] = useState<string>('Happy')
-  //This flag tracks whether the user has clicked Save Entry at least once.
+  // This flag tracks whether the user has clicked Save Entry at least once.
   const [submitted, setSubmitted] = useState(false)
-  const isFormEmpty = title.trim() === '' && content.trim() === ''
   const [successMessage, setSuccessMessage] = useState<string>('')
   const timeoutRef = useRef<number | null>(null)
-  //store error in every render
+
+  // Store error in every render
   const titleError = title.trim() === '' ? 'Title is required.' : ''
-const contentError = content.trim() === '' ? 'Content is required.' : ''
-const isValid = titleError === '' && contentError === ''
-// Limpia el temporizador si el componente se desmonta antes de los 2 segundos
+  const contentError = content.trim() === '' ? 'Content is required.' : ''
+  const isValid = titleError === '' && contentError === ''
+
+  // Limpia el temporizador si el componente se desmonta antes de los 2 segundos
   useEffect(() => {
     return () => {
       if (timeoutRef.current !== null) {
@@ -22,19 +27,20 @@ const isValid = titleError === '' && contentError === ''
       }
     }
   }, [])
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault()
-  setSubmitted(true)
+    event.preventDefault()
+    setSubmitted(true)
 
-  if (!isValid) return          // ← guard clause: stop if invalid
+    if (!isValid) return // ← guard clause: stop if invalid
 
-  console.log('Submitted:', { title: title.trim(), content: content.trim() })
-  setTitle('')
-  setContent('')
-  setMood('Happy')
-  setSubmitted(false)           // ← reset so errors hide for the next entry
+    onAddEntry(title.trim(), content.trim())
+    setTitle('')
+    setContent('')
+    setMood('Happy')
+    setSubmitted(false) // ← reset so errors hide for the next entry
 
-  // Muestra el mensaje de éxito durante 2000 ms (2 segundos)
+    // Muestra el mensaje de éxito durante 2000 ms (2 segundos)
     setSuccessMessage('Entry saved!')
     if (timeoutRef.current !== null) {
       window.clearTimeout(timeoutRef.current)
@@ -42,7 +48,7 @@ const isValid = titleError === '' && contentError === ''
     timeoutRef.current = window.setTimeout(() => {
       setSuccessMessage('')
     }, 2000)
-}
+  }
 
   return (
     <section>
@@ -61,7 +67,9 @@ const isValid = titleError === '' && contentError === ''
           />
           {/* Muestra el error debajo del input solo si ya se envió y hay error */}
           {submitted && titleError && (
-      <strong id="title-error" role="alert">{titleError}</strong>
+            <strong id="title-error" role="alert">
+              {titleError}
+            </strong>
           )}
         </div>
 
@@ -84,18 +92,23 @@ const isValid = titleError === '' && contentError === ''
             id="entry-content"
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            aria-invalid={submitted && titleError !== '' ? true : undefined}
-            aria-describedby={submitted && titleError ? 'title-error' : undefined}
+            aria-invalid={submitted && contentError !== '' ? true : undefined}
+            aria-describedby={
+              submitted && contentError ? 'content-error' : undefined
+            }
           />
-          //Contador de caracteres en vivo debajo del textarea 
+          {/* Contador de caracteres en vivo debajo del textarea */}
           <small>{content.length} / 500 characters</small>
-          {submitted && titleError && (
-      <strong id="title-error" role="alert">{titleError}</strong>
-        )}
+          {submitted && contentError && (
+            <strong id="content-error" role="alert">
+              {contentError}
+            </strong>
+          )}
         </div>
+
         {/* Deshabilita el botón solo después de intentar enviar con datos inválidos */}
         <button type="submit" disabled={submitted && !isValid}>
-        Save Entry
+          Save Entry
         </button>
         {successMessage && <p role="status">{successMessage}</p>}
       </form>

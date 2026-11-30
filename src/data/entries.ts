@@ -1,6 +1,6 @@
 import type { Entry } from '../types.ts'
 
-const entries: Entry[] = [
+const seedEntries: Entry[] = [
   {
     id: 1,
     title: "Configuración inicial del proyecto",
@@ -27,4 +27,4 @@ const entries: Entry[] = [
   }
 ];
 
-export default entries;
+export default seedEntries;
