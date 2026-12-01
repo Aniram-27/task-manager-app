@@ -1,3 +1,5 @@
+dist-server
+.env
 # Logs
 logs
 *.log
